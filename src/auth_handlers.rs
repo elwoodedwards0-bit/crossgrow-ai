@@ -3,11 +3,14 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 use crate::auth::AuthManager;
+use crate::db::Database;
+use sqlx::FromRow;
 
 // AppState - shared state structure
 #[derive(Clone)]
 pub struct AppState {
     pub auth: Arc<AuthManager>,
+    pub db: Arc<Database>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -42,18 +45,45 @@ pub async fn register(
 ) -> Result<Json<AuthResponse>, StatusCode> {
     tracing::info!("Registration attempt for email: {}", request.email);
     
-    // 简单的用户 ID 生成
+    // 检查用户是否已存在
+    let existing_user: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE email = $1")
+        .bind(&request.email)
+        .fetch_optional(&state.db.pool)
+        .await
+        .map_err(|e| {
+            tracing::error!("Failed to check existing user: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+    
+    if existing_user.is_some() {
+        tracing::warn!("Registration failed: email already exists: {}", request.email);
+        return Err(StatusCode::CONFLICT);
+    }
+    
+    // 生成用户 ID
     let user_id = Uuid::new_v4().to_string();
     tracing::debug!("Generated user_id: {}", user_id);
     
     // Hash password
-    let _password_hash = AuthManager::hash_password(&request.password)
+    let password_hash = AuthManager::hash_password(&request.password)
         .map_err(|e| {
             tracing::error!("Failed to hash password: {}", e);
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
 
-    // Generate JWT token (不存储用户到数据库，简化实现)
+    // 将用户插入数据库
+    sqlx::query("INSERT INTO users (id, email, password, created_at) VALUES ($1, $2, $3, NOW())")
+        .bind(&user_id)
+        .bind(&request.email)
+        .bind(&password_hash)
+        .execute(&state.db.pool)
+        .await
+        .map_err(|e| {
+            tracing::error!("Failed to insert user into database: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+
+    // Generate JWT token
     let token = state.auth.generate_token(&user_id, &request.email, "viewer")
         .map_err(|e| {
             tracing::error!("Failed to generate token: {}", e);
@@ -62,7 +92,6 @@ pub async fn register(
 
     tracing::info!("Registration successful for email: {}", request.email);
 
-    // 存储用户信息到 localStorage 前端
     Ok(Json(AuthResponse {
         token,
         user: UserResponse {

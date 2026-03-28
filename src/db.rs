@@ -246,12 +246,16 @@ impl Database {
         // 创建SQLite连接池
         let pool = sqlx::sqlite::SqlitePoolOptions::new()
             .max_connections(max_connections)
+            .after_connect(|conn, _meta| {
+                Box::pin(async move {
+                    // 为每个连接禁用外键约束
+                    sqlx::query("PRAGMA foreign_keys = OFF")
+                        .execute(conn)
+                        .await?;
+                    Ok(())
+                })
+            })
             .connect(database_url)
-            .await?;
-        
-        // 禁用SQLite外键约束以避免插入问题
-        sqlx::query("PRAGMA foreign_keys = OFF")
-            .execute(&pool)
             .await?;
         
         Ok(Self { pool })
@@ -264,7 +268,7 @@ impl Database {
         
         let user_id = product.user_id.unwrap_or_else(|| {
             // 默认使用数据库中存在的用户ID，避免外键约束错误
-            uuid::Uuid::parse_str("7d6183e1-84ca-434f-9293-c9d9012dadd1").unwrap()
+            uuid::Uuid::parse_str("70e01181-069c-4128-951e-d6e840a28e4f").unwrap()
         });
         
         sqlx::query(

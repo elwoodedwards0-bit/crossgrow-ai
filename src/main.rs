@@ -217,8 +217,18 @@ fn extract_resource_action(path: &str, method: &axum::http::Method) -> (String, 
 
 #[tokio::main]
 async fn main() {
-    // 加载 .env 文件
-    dotenvy::dotenv().ok();
+    // 加载 .env 文件 - 优先加载当前目录，然后加载apps/api目录
+    match dotenvy::dotenv() {
+        Ok(_) => tracing::info!("Loaded .env file from current directory"),
+        Err(_) => {
+            // 尝试加载apps/api/.env
+            if let Ok(path) = dotenvy::from_path("apps/api/.env") {
+                tracing::info!("Loaded .env file from apps/api/.env: {:?}", path);
+            } else {
+                tracing::warn!("No .env file found, using default configuration");
+            }
+        }
+    }
     
     // 初始化日志 - 使用更详细的格式
     tracing_subscriber::fmt()
@@ -285,6 +295,7 @@ async fn main() {
     
     let app_state = AppState {
         auth: Arc::clone(&auth_manager),
+        db: Arc::clone(&client),
     };
 
     // 认证路由 - 使用 AppState
