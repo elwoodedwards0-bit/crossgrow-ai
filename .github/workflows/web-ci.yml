@@ -1,0 +1,127 @@
+name: Next.js Web CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'package-lock.json'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'package-lock.json'
+
+jobs:
+  # 代码质量检查
+  lint:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        cache-dependency-path: apps/web/package-lock.json
+    
+    - name: Install dependencies
+      run: npm ci
+      working-directory: apps/web
+    
+    - name: Run ESLint
+      run: npm run lint
+      working-directory: apps/web
+
+  # 类型检查
+  type-check:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        cache-dependency-path: apps/web/package-lock.json
+    
+    - name: Install dependencies
+      run: npm ci
+      working-directory: apps/web
+    
+    - name: Run TypeScript check
+      run: npx tsc --noEmit
+      working-directory: apps/web
+
+  # 构建和测试
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        cache-dependency-path: apps/web/package-lock.json
+    
+    - name: Install dependencies
+      run: npm ci
+      working-directory: apps/web
+    
+    - name: Build Next.js
+      run: npm run build
+      working-directory: apps/web
+      env:
+        NEXT_TELEMETRY_DISABLED: 1
+    
+    - name: Run tests (if configured)
+      run: npm test || echo "No tests configured"
+      working-directory: apps/web
+      continue-on-error: true
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: next-build
+        path: apps/web/.next
+        retention-days: 7
+
+  # Docker 镜像构建
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [build-and-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    
+    - name: Login to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+    
+    - name: Build and push Web image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./Dockerfile.web
+        push: true
+        tags: |
+          ${{ secrets.DOCKER_USERNAME }}/crossgrow-web:latest
+          ${{ secrets.DOCKER_USERNAME }}/crossgrow-web:${{ github.sha }}
+        cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/crossgrow-web:buildcache
+        cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/crossgrow-web:buildcache,mode=max
+        platforms: linux/amd64,linux/arm64

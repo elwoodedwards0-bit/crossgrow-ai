@@ -1,0 +1,66 @@
+name: Production Deployment CD
+
+on:
+  workflow_run:
+    workflows: ["Rust API CI", "Next.js Web CI"]
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  # 部署到生产环境
+  deploy-production:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    
+    steps:
+    - name: Deploy to production server
+      uses: appleboy/ssh-action@master
+      with:
+        host: ${{ secrets.PRODUCTION_HOST }}
+        username: ${{ secrets.PRODUCTION_USER }}
+        key: ${{ secrets.PRODUCTION_SSH_KEY }}
+        script: |
+          cd /opt/crossgrow-ai
+          
+          # 拉取最新代码
+          git pull origin main
+          
+          # 停止旧服务
+          docker-compose down
+          
+          # 清理旧镜像
+          docker image prune -af
+          
+          # 启动新服务
+          docker-compose up -d
+          
+          # 等待服务健康检查
+          sleep 30
+          
+          # 检查服务状态
+          docker-compose ps
+          
+          # 查看日志确认无错误
+          docker-compose logs --tail=50
+
+  # 发送通知
+  notify-deployment:
+    runs-on: ubuntu-latest
+    needs: [deploy-production]
+    if: always()
+    
+    steps:
+    - name: Send Discord notification
+      uses: Ilshidur/action-discord@master
+      env:
+        DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      with:
+        args: |
+          {{ EVENT_PAYLOAD.repository.full_name }} 部署完成！
+          分支：{{ EVENT_PAYLOAD.ref }}
+          Commit: {{ EVENT_PAYLOAD.head_commit.message }}
+          作者：{{ EVENT_PAYLOAD.head_commit.author.name }}
+          状态：${{ needs.deploy-production.result }}
+          查看详情：{{ EVENT_PAYLOAD.compare }}
