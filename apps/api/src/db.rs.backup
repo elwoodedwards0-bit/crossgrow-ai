@@ -1,0 +1,1206 @@
+use sqlx::PgPool;
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+#[derive(Serialize, Deserialize)]
+pub struct Product {
+    pub id: String,
+    pub name: String,
+    pub category: String,
+    pub sell_points: String,
+    pub market: String,
+    pub language: String,
+    pub images: String,
+    pub link: String,
+    pub brand_id: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct CreateProduct {
+    pub name: String,
+    pub category: String,
+    pub sell_points: String,
+    pub market: String,
+    pub language: String,
+    pub images: String,
+    pub link: String,
+    pub brand_id: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct UpdateProduct {
+    pub name: Option<String>,
+    pub category: Option<String>,
+    pub sell_points: Option<String>,
+    pub market: Option<String>,
+    pub language: Option<String>,
+    pub images: Option<String>,
+    pub link: Option<String>,
+    pub brand_id: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct GenerationTask {
+    pub id: String,
+    pub product_id: String,
+    pub task_type: String,
+    pub status: String,
+    pub input: String,
+    pub output: Option<String>,
+    pub error_message: Option<String>,
+    pub retry_count: i32,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct BatchTask {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+    pub total_tasks: i32,
+    pub completed_tasks: i32,
+    pub failed_tasks: i32,
+    pub error_message: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct BatchTaskItem {
+    pub id: String,
+    pub batch_id: String,
+    pub task_id: String,
+    pub status: String,
+    pub created_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct AuditHistory {
+    pub id: String,
+    pub task_id: Option<String>,
+    pub asset_id: Option<String>,
+    pub action: String,
+    pub reviewer_id: String,
+    pub notes: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct CreateGenerationTask {
+    pub product_id: String,
+    pub task_type: String,
+    pub input: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct ProductUnderstanding {
+    pub category: String,
+    pub sub_category: String,
+    pub audience: String,
+    pub use_scene: String,
+    pub price_level: String,
+    pub visual_style: String,
+    pub platform_priority: String,
+    pub risk_notes: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct CreativeStrategy {
+    pub id: String,
+    pub product_id: String,
+    pub hook: String,
+    pub core_message: String,
+    pub scene_plan: String,
+    pub shot_plan: String,
+    pub emotion_tone: String,
+    pub cta: String,
+    pub score: i32,
+    pub platform: String,
+    pub locale: String,
+    pub status: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct GenerateStrategyRequest {
+    pub product_id: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct PromptTemplate {
+    pub id: String,
+    pub name: String,
+    pub content: String,
+    pub platform: String,
+    pub locale: String,
+    pub status: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct CreatePromptTemplate {
+    pub name: String,
+    pub content: String,
+    pub platform: String,
+    pub locale: String,
+    pub status: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct UpdatePromptTemplate {
+    pub name: Option<String>,
+    pub content: Option<String>,
+    pub platform: Option<String>,
+    pub locale: Option<String>,
+    pub status: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct BrandProfile {
+    pub id: String,
+    pub name: String,
+    pub logo: String,
+    pub brand_color: String,
+    pub font: String,
+    pub tone_of_voice: String,
+    pub banned_words: String,
+    pub banned_visuals: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct CreateBrandProfile {
+    pub name: String,
+    pub logo: String,
+    pub brand_color: String,
+    pub font: String,
+    pub tone_of_voice: String,
+    pub banned_words: String,
+    pub banned_visuals: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct UpdateBrandProfile {
+    pub name: Option<String>,
+    pub logo: Option<String>,
+    pub brand_color: Option<String>,
+    pub font: Option<String>,
+    pub tone_of_voice: Option<String>,
+    pub banned_words: Option<String>,
+    pub banned_visuals: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct DashboardStats {
+    pub total_products: i64,
+    pub total_tasks: i64,
+    pub successful_tasks: i64,
+    pub failed_tasks: i64,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct Asset {
+    pub id: String,
+    pub task_id: String,
+    pub asset_type: String,
+    pub url: String,
+    pub size: String,
+    pub aspect_ratio: String,
+    pub locale: String,
+    pub version: i32,
+    pub status: String,
+    pub created_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct GeneratedPrompt {
+    pub id: String,
+    pub product_id: String,
+    pub prompt_type: String,
+    pub platform: String,
+    pub locale: String,
+    pub content: String,
+    pub created_at: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct CreateGeneratedPrompt {
+    pub product_id: String,
+    pub prompt_type: String,
+    pub platform: String,
+    pub locale: String,
+    pub content: String,
+    pub status: String,
+}
+
+pub struct Database {
+    pub pool: PgPool,
+}
+
+impl Database {
+    pub async fn new(database_url: &str) -> Result<Self, sqlx::Error> {
+        // 从环境变量获取连接池配置
+        let max_connections = std::env::var("DB_POOL_MAX_CONNECTIONS")
+            .ok()
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(10);
+        
+        let min_connections = std::env::var("DB_POOL_MIN_CONNECTIONS")
+            .ok()
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(2);
+        
+        let connect_timeout = std::env::var("DB_POOL_CONNECT_TIMEOUT_SECS")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(30);
+        
+        let idle_timeout = std::env::var("DB_POOL_IDLE_TIMEOUT_SECS")
+            .ok()
+            .and_then(|s| s.parse::<i64>().ok())
+            .unwrap_or(600);
+        
+        let max_lifetime = std::env::var("DB_POOL_MAX_LIFETIME_SECS")
+            .ok()
+            .and_then(|s| s.parse::<i64>().ok())
+            .unwrap_or(1800);
+        
+        // 创建带连接池配置的连接
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(max_connections)
+            .min_connections(min_connections)
+            .acquire_timeout(std::time::Duration::from_secs(connect_timeout))
+            .idle_timeout(std::time::Duration::from_secs(idle_timeout as u64))
+            .max_lifetime(std::time::Duration::from_secs(max_lifetime as u64))
+            .connect(database_url)
+            .await?;
+        
+        Ok(Self { pool })
+    }
+
+    // Product operations
+    pub async fn create_product(&self, product: CreateProduct) -> Result<Product, sqlx::Error> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().naive_utc();
+        
+        let result = sqlx::query!(
+            "INSERT INTO products (id, name, category, sell_points, market, language, images, link, brand_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+            id,
+            product.name,
+            product.category,
+            product.sell_points,
+            product.market,
+            product.language,
+            product.images,
+            product.link,
+            product.brand_id,
+            now,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(Product {
+            id,
+            name: product.name,
+            category: product.category,
+            sell_points: product.sell_points,
+            market: product.market,
+            language: product.language,
+            images: product.images,
+            link: product.link,
+            brand_id: product.brand_id,
+            created_at: now.to_string(),
+            updated_at: now.to_string(),
+        })
+    }
+
+    pub async fn get_product(&self, id: String) -> Result<Option<Product>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            Product,
+            "SELECT id, name, category, sell_points, market, language, images, link, brand_id, created_at, updated_at FROM products WHERE id = $1",
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn update_product(&self, id: String, update_data: UpdateProduct) -> Result<Option<Product>, sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query_as!(
+            Product,
+            "UPDATE product SET name = COALESCE(?, name), category = COALESCE(?, category), sell_points = COALESCE(?, sell_points), market = COALESCE(?, market), language = COALESCE(?, language), images = COALESCE(?, images), link = COALESCE(?, link), brand_id = COALESCE(?, brand_id), updated_at = ? WHERE id = ? RETURNING id, name, category, sell_points, market, language, images, link, brand_id, created_at, updated_at",
+            update_data.name,
+            update_data.category,
+            update_data.sell_points,
+            update_data.market,
+            update_data.language,
+            update_data.images,
+            update_data.link,
+            update_data.brand_id,
+            now,
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn delete_product(&self, id: String) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query!(
+            "DELETE FROM product WHERE id = ?",
+            id
+        ).execute(&self.pool).await?;
+        
+        Ok(result.rows_affected() > 0)
+    }
+
+    pub async fn list_products(&self) -> Result<Vec<Product>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            Product,
+            "SELECT id, name, category, sell_points, market, language, images, link, brand_id, created_at, updated_at FROM product ORDER BY created_at DESC"
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    // Generation Task operations
+    pub async fn create_generation_task(&self, task: CreateGenerationTask) -> Result<GenerationTask, sqlx::Error> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query!(
+            "INSERT INTO generation_task (id, product_id, task_type, status, input, output, error_message, retry_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            id,
+            task.product_id,
+            task.task_type,
+            "pending",
+            task.input,
+            None::<String>,
+            None::<String>,
+            0,
+            now,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(GenerationTask {
+            id,
+            product_id: task.product_id,
+            task_type: task.task_type,
+            status: "pending".to_string(),
+            input: task.input,
+            output: None,
+            error_message: None,
+            retry_count: 0,
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    pub async fn get_generation_task(&self, id: String) -> Result<Option<GenerationTask>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            GenerationTask,
+            "SELECT id, product_id, task_type, status, input, output, error_message, retry_count, created_at, updated_at FROM generation_task WHERE id = ?",
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn update_generation_task_status(&self, id: String, status: String, output: Option<String>, error_message: Option<String>) -> Result<Option<GenerationTask>, sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query_as!(
+            GenerationTask,
+            "UPDATE generation_task SET status = ?, output = COALESCE(?, output), error_message = COALESCE(?, error_message), updated_at = ? WHERE id = ? RETURNING id, product_id, task_type, status, input, output, error_message, retry_count, created_at, updated_at",
+            status,
+            output,
+            error_message,
+            now,
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn list_generation_tasks(&self) -> Result<Vec<GenerationTask>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            GenerationTask,
+            "SELECT id, product_id, task_type, status, input, output, error_message, retry_count, created_at, updated_at FROM generation_task ORDER BY created_at DESC"
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    // Product Understanding operations
+    pub async fn generate_product_understanding(&self, product_id: String) -> Result<ProductUnderstanding, sqlx::Error> {
+        let product = self.get_product(product_id.clone())
+            .await?
+            .ok_or(sqlx::Error::RowNotFound)?;
+        
+        // Generate understanding based on product attributes
+        let understanding = ProductUnderstanding {
+            category: product.category,
+            sub_category: match product.category.as_str() {
+                "electronics" => "audio_devices",
+                "clothing" => "apparel",
+                _ => "other",
+            }.to_string(),
+            audience: "tech_savvy_consumers".to_string(),
+            use_scene: "daily_use".to_string(),
+            price_level: match product.sell_points.as_str() {
+                _ if product.sell_points.contains("premium") => "high",
+                _ if product.sell_points.contains("budget") => "low",
+                _ => "medium",
+            }.to_string(),
+            visual_style: "modern_clean".to_string(),
+            platform_priority: "tiktok_amazon".to_string(),
+            risk_notes: "check_compatibility".to_string(),
+        };
+        
+        Ok(understanding)
+    }
+
+    // Creative Strategy operations
+    pub async fn create_creative_strategy(&self, strategy: &GenerateStrategyRequest) -> Result<CreativeStrategy, sqlx::Error> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        // First get product understanding
+        let understanding = self.generate_product_understanding(strategy.product_id.clone()).await?;
+        
+        // Generate strategy based on understanding
+        let hook = format!("{} meets {}", understanding.category, understanding.use_scene);
+        let core_message = format!("Experience {} with our {}", understanding.use_scene, understanding.category);
+        let scene_plan = serde_json::to_string(&vec![understanding.use_scene.clone()]).unwrap();
+        let shot_plan = serde_json::to_string(&vec!["close-up of product".to_string(), "user in scene".to_string()]).unwrap();
+        
+        let result = sqlx::query!(
+            "INSERT INTO creative_strategy (id, product_id, hook, core_message, scene_plan, shot_plan, emotion_tone, cta, score, platform, locale, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            id,
+            strategy.product_id,
+            hook,
+            core_message,
+            scene_plan,
+            shot_plan,
+            understanding.visual_style,
+            "Buy now and enjoy",
+            85,
+            "general",
+            "en",
+            "active",
+            now,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(CreativeStrategy {
+            id,
+            product_id: strategy.product_id,
+            hook,
+            core_message,
+            scene_plan,
+            shot_plan,
+            emotion_tone: understanding.visual_style,
+            cta: "Buy now and enjoy".to_string(),
+            score: 85,
+            platform: "general".to_string(),
+            locale: "en".to_string(),
+            status: "active".to_string(),
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    /// 生成 3 个不同的创意策略
+    pub async fn create_multiple_creative_strategies(&self, request: GenerateStrategyRequest) -> Result<Vec<CreativeStrategy>, sqlx::Error> {
+        // 获取产品理解
+        let understanding = self.generate_product_understanding(request.product_id.clone()).await?;
+        
+        // 生成 3 个不同的策略方向
+        let strategies_data = vec![
+            // 策略 1: 问题解决方案
+            (
+                format!("Tired of {}? Try this!", understanding.use_scene),
+                format!("The ultimate solution for {}", understanding.category),
+                vec!["problem_scene".to_string(), "solution_demo".to_string()],
+                vec!["frustrated_user".to_string(), "product_saves_day".to_string()],
+                "relatable_energetic".to_string(),
+                "Shop now and transform your life".to_string(),
+            ),
+            // 策略 2: 生活方式展示
+            (
+                format!("Elevate your {} experience", understanding.category),
+                format!("Experience {} like never before", understanding.use_scene),
+                vec!["lifestyle_scene".to_string(), "aspirational_moment".to_string()],
+                vec!["aesthetic_product_shot".to_string(), "happy_customer".to_string()],
+                understanding.visual_style.clone(),
+                "Upgrade today".to_string(),
+            ),
+            // 策略 3: 对比展示
+            (
+                "Before vs After - See the Difference".to_string(),
+                format!("Why {} matters for your {}", understanding.category, understanding.use_scene),
+                vec!["before_scene".to_string(), "after_scene".to_string()],
+                vec!["comparison_shot".to_string(), "results_closeup".to_string()],
+                "informative_trustworthy".to_string(),
+                "Get yours now".to_string(),
+            ),
+        ];
+        
+        let mut strategies = Vec::new();
+        
+        for (hook, core_message, scene_plan, shot_plan, emotion_tone, cta) in strategies_data {
+            let id = uuid::Uuid::new_v4().to_string();
+            let now = chrono::Utc::now().to_rfc3339();
+            
+            let scene_plan_json = serde_json::to_string(&scene_plan).unwrap();
+            let shot_plan_json = serde_json::to_string(&shot_plan).unwrap();
+            
+            sqlx::query!(
+                "INSERT INTO creative_strategy (id, product_id, hook, core_message, scene_plan, shot_plan, emotion_tone, cta, score, platform, locale, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                id,
+                request.product_id,
+                hook,
+                core_message,
+                scene_plan_json,
+                shot_plan_json,
+                emotion_tone,
+                cta,
+                85,
+                "general",
+                "en",
+                "active",
+                now,
+                now
+            ).execute(&self.pool).await?;
+            
+            strategies.push(CreativeStrategy {
+                id,
+                product_id: request.product_id.clone(),
+                hook,
+                core_message,
+                scene_plan: scene_plan_json,
+                shot_plan: shot_plan_json,
+                emotion_tone,
+                cta,
+                score: 85,
+                platform: "general".to_string(),
+                locale: "en".to_string(),
+                status: "active".to_string(),
+                created_at: now,
+                updated_at: now,
+            });
+        }
+        
+        Ok(strategies)
+    }
+
+    pub async fn get_strategies_for_product(&self, product_id: String) -> Result<Vec<CreativeStrategy>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            CreativeStrategy,
+            "SELECT id, product_id, hook, core_message, scene_plan, shot_plan, emotion_tone, cta, score, platform, locale, status, created_at, updated_at FROM creative_strategy WHERE product_id = ? ORDER BY created_at DESC",
+            product_id
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    // Dashboard operations
+    pub async fn get_dashboard_stats(&self) -> Result<DashboardStats, sqlx::Error> {
+        // Get total products
+        let total_products = sqlx::query_scalar!(
+            "SELECT COUNT(*) as count FROM product"
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        // Get total tasks
+        let total_tasks = sqlx::query_scalar!(
+            "SELECT COUNT(*) as count FROM generation_task"
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        // Get successful tasks
+        let successful_tasks = sqlx::query_scalar!(
+            "SELECT COUNT(*) as count FROM generation_task WHERE status = 'success'"
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        // Get failed tasks
+        let failed_tasks = sqlx::query_scalar!(
+            "SELECT COUNT(*) as count FROM generation_task WHERE status = 'failed'"
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        Ok(DashboardStats {
+            total_products: total_products.unwrap_or(0),
+            total_tasks: total_tasks.unwrap_or(0),
+            successful_tasks: successful_tasks.unwrap_or(0),
+            failed_tasks: failed_tasks.unwrap_or(0),
+        })
+    }
+
+    // Brand Profile operations
+    // Prompt Template operations
+    pub async fn create_prompt_template(&self, template: CreatePromptTemplate) -> Result<PromptTemplate, sqlx::Error> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query!(
+            "INSERT INTO prompt_template (id, name, content, platform, locale, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            id,
+            template.name,
+            template.content,
+            template.platform,
+            template.locale,
+            template.status,
+            now,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(PromptTemplate {
+            id,
+            name: template.name,
+            content: template.content,
+            platform: template.platform,
+            locale: template.locale,
+            status: template.status,
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    pub async fn get_prompt_template(&self, id: String) -> Result<Option<PromptTemplate>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            PromptTemplate,
+            "SELECT id, name, content, platform, locale, status, created_at, updated_at FROM prompt_template WHERE id = ?",
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn update_prompt_template(&self, id: String, update_data: UpdatePromptTemplate) -> Result<Option<PromptTemplate>, sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query_as!(
+            PromptTemplate,
+            "UPDATE prompt_template SET name = COALESCE(?, name), content = COALESCE(?, content), platform = COALESCE(?, platform), locale = COALESCE(?, locale), status = COALESCE(?, status), updated_at = ? WHERE id = ? RETURNING id, name, content, platform, locale, status, created_at, updated_at",
+            update_data.name,
+            update_data.content,
+            update_data.platform,
+            update_data.locale,
+            update_data.status,
+            now,
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn list_prompt_templates(&self) -> Result<Vec<PromptTemplate>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            PromptTemplate,
+            "SELECT id, name, content, platform, locale, status, created_at, updated_at FROM prompt_template ORDER BY created_at DESC"
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    // Brand Profile operations
+    pub async fn create_brand_profile(&self, brand: CreateBrandProfile) -> Result<BrandProfile, sqlx::Error> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query!(
+            "INSERT INTO brand_profile (id, name, logo, brand_color, font, tone_of_voice, banned_words, banned_visuals, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            id,
+            brand.name,
+            brand.logo,
+            brand.brand_color,
+            brand.font,
+            brand.tone_of_voice,
+            brand.banned_words,
+            brand.banned_visuals,
+            now,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(BrandProfile {
+            id,
+            name: brand.name,
+            logo: brand.logo,
+            brand_color: brand.brand_color,
+            font: brand.font,
+            tone_of_voice: brand.tone_of_voice,
+            banned_words: brand.banned_words,
+            banned_visuals: brand.banned_visuals,
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    pub async fn get_brand_profile(&self, id: String) -> Result<Option<BrandProfile>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            BrandProfile,
+            "SELECT id, name, logo, brand_color, font, tone_of_voice, banned_words, banned_visuals, created_at, updated_at FROM brand_profile WHERE id = ?",
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn update_brand_profile(&self, id: String, update_data: UpdateBrandProfile) -> Result<Option<BrandProfile>, sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        let result = sqlx::query_as!(
+            BrandProfile,
+            "UPDATE brand_profile SET name = COALESCE(?, name), logo = COALESCE(?, logo), brand_color = COALESCE(?, brand_color), font = COALESCE(?, font), tone_of_voice = COALESCE(?, tone_of_voice), banned_words = COALESCE(?, banned_words), banned_visuals = COALESCE(?, banned_visuals), updated_at = ? WHERE id = ? RETURNING id, name, logo, brand_color, font, tone_of_voice, banned_words, banned_visuals, created_at, updated_at",
+            update_data.name,
+            update_data.logo,
+            update_data.brand_color,
+            update_data.font,
+            update_data.tone_of_voice,
+            update_data.banned_words,
+            update_data.banned_visuals,
+            now,
+            id
+        ).fetch_optional(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+pub async fn list_brand_profiles(&self) -> Result<Vec<BrandProfile>, sqlx::Error> {
+    let result = sqlx::query_as!(
+        BrandProfile,
+        "SELECT id, name, logo, brand_color, font, tone_of_voice, banned_words, banned_visuals, created_at, updated_at FROM brand_profile ORDER BY created_at DESC"
+    ).fetch_all(&self.pool).await?;
+    
+    Ok(result)
+}
+
+pub async fn create_asset(&self, task_id: String, asset_type: String, url: String, size: String, aspect_ratio: String, content: Option<String>, version: i32, status: String) -> Result<(), sqlx::Error> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+    
+    let result = sqlx::query!(
+        "INSERT INTO asset (id, task_id, type, url, size, aspect_ratio, locale, version, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        id,
+        task_id,
+        asset_type,
+        url,
+        size,
+        aspect_ratio,
+        "en", // default locale
+        version,
+        status,
+        now
+    ).execute(&self.pool).await?;
+    
+    if let Some(content) = content {
+        // 如果是文案或本地化内容，保存到 asset_content 表
+        sqlx::query!(
+            "INSERT INTO asset_content (asset_id, content) VALUES (?, ?)",
+            id,
+            content
+        ).execute(&self.pool).await?;
+    }
+    
+    Ok(())
+}
+
+pub async fn get_asset(&self, id: String) -> Result<Option<Asset>, sqlx::Error> {
+    let result = sqlx::query_as!(
+        Asset,
+        "SELECT id, task_id, type as asset_type, url, size, aspect_ratio, locale, version, status, created_at FROM asset WHERE id = ?",
+        id
+    ).fetch_optional(&self.pool).await?;
+    
+    Ok(result)
+}
+
+pub async fn export_asset(&self, asset_id: String) -> Result<(), sqlx::Error> {
+    let now = chrono::Utc::now().to_rfc3339();
+    
+    sqlx::query!(
+        "UPDATE asset SET status = ?, updated_at = ? WHERE id = ?",
+        "exported",
+        now,
+        asset_id
+    ).execute(&self.pool).await?;
+    
+    Ok(())
+}
+
+
+
+pub async fn create_generated_prompt(&self, prompt: &CreateGeneratedPrompt) -> Result<GeneratedPrompt, sqlx::Error> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+    
+    let result = sqlx::query!(
+        "INSERT INTO prompt_template (id, name, content, prompt_type, platform, locale, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        id,
+        format!("{} Prompt for Product {}", prompt.prompt_type, prompt.product_id),
+        prompt.content,
+        prompt.prompt_type,
+        prompt.platform,
+        prompt.locale,
+        prompt.status,
+        now,
+        now
+    ).execute(&self.pool).await?;
+    
+    Ok(GeneratedPrompt {
+        id,
+        product_id: prompt.product_id.clone(),
+        prompt_type: prompt.prompt_type.clone(),
+        platform: prompt.platform.clone(),
+        locale: prompt.locale.clone(),
+        content: prompt.content.clone(),
+        created_at: now,
+    })
+}
+
+// Batch Task operations
+pub async fn create_batch_task(&self, id: String, name: String, status: String, total_tasks: i32, completed_tasks: i32, failed_tasks: i32, error_message: Option<String>, created_at: String, updated_at: String) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO batch_tasks (id, name, status, total_tasks, completed_tasks, failed_tasks, error_message, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        id,
+        name,
+        status,
+        total_tasks,
+        completed_tasks,
+        failed_tasks,
+        error_message,
+        created_at,
+        updated_at
+    ).execute(&self.pool).await?;
+    
+    Ok(())
+}
+
+pub async fn update_batch_task_status(&self, id: String, status: String, total_tasks: i32, completed_tasks: i32, failed_tasks: i32, error_message: Option<String>, updated_at: String) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE batch_tasks SET status = ?, total_tasks = ?, completed_tasks = ?, failed_tasks = ?, error_message = ?, updated_at = ? WHERE id = ?",
+        status,
+        total_tasks,
+        completed_tasks,
+        failed_tasks,
+        error_message,
+        updated_at,
+        id
+    ).execute(&self.pool).await?;
+    
+    Ok(())
+}
+
+pub async fn get_batch_task(&self, id: String) -> Result<Option<BatchTask>, sqlx::Error> {
+    let result = sqlx::query_as!(
+        BatchTask,
+        "SELECT id, name, status, total_tasks, completed_tasks, failed_tasks, error_message, created_at, updated_at FROM batch_tasks WHERE id = ?",
+        id
+    ).fetch_optional(&self.pool).await?;
+    
+    Ok(result)
+}
+
+pub async fn get_batch_task_items(&self, batch_id: String) -> Result<Vec<BatchTaskItem>, sqlx::Error> {
+    let result = sqlx::query_as!(
+        BatchTaskItem,
+        "SELECT id, batch_id, task_id, status, created_at FROM batch_task_items WHERE batch_id = ?",
+        batch_id
+    ).fetch_all(&self.pool).await?;
+    
+    Ok(result)
+}
+
+pub async fn create_batch_task_item(&self, id: String, batch_id: String, task_id: String, status: String, created_at: String) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "INSERT INTO batch_task_items (id, batch_id, task_id, status, created_at) VALUES (?, ?, ?, ?, ?)",
+        id,
+        batch_id,
+        task_id,
+        status,
+        created_at
+    ).execute(&self.pool).await?;
+    
+    Ok(())
+}
+
+pub async fn update_batch_task_item_status(&self, id: String, status: String) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE batch_task_items SET status = ? WHERE id = ?",
+        status,
+        id
+    ).execute(&self.pool).await?;
+    
+    Ok(())
+}
+
+    // 审核流程相关函数
+    pub async fn approve_task(&self, task_id: String, reviewer_id: String, notes: Option<String>) -> Result<(), sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        // 更新任务审核状态
+        sqlx::query!(
+            "UPDATE generation_task SET review_status = ?, reviewed_at = ?, reviewed_by = ?, review_notes = COALESCE(?, review_notes) WHERE id = ?",
+            "approved",
+            now,
+            reviewer_id,
+            notes,
+            task_id
+        ).execute(&self.pool).await?;
+        
+        // 记录审核历史
+        let audit_id = uuid::Uuid::new_v4().to_string();
+        sqlx::query!(
+            "INSERT INTO audit_history (id, task_id, asset_id, action, reviewer_id, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            audit_id,
+            task_id,
+            None::<String>,
+            "approve",
+            reviewer_id,
+            notes,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(())
+    }
+
+    pub async fn reject_task(&self, task_id: String, reviewer_id: String, notes: String) -> Result<(), sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        // 更新任务审核状态
+        sqlx::query!(
+            "UPDATE generation_task SET review_status = ?, reviewed_at = ?, reviewed_by = ?, review_notes = ? WHERE id = ?",
+            "rejected",
+            now,
+            reviewer_id,
+            notes,
+            task_id
+        ).execute(&self.pool).await?;
+        
+        // 记录审核历史
+        let audit_id = uuid::Uuid::new_v4().to_string();
+        sqlx::query!(
+            "INSERT INTO audit_history (id, task_id, asset_id, action, reviewer_id, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            audit_id,
+            task_id,
+            None::<String>,
+            "reject",
+            reviewer_id,
+            notes,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(())
+    }
+
+    pub async fn approve_asset(&self, asset_id: String, reviewer_id: String) -> Result<(), sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        // 更新资产审核状态
+        sqlx::query!(
+            "UPDATE asset SET review_status = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+            "approved",
+            now,
+            reviewer_id,
+            asset_id
+        ).execute(&self.pool).await?;
+        
+        // 记录审核历史
+        let audit_id = uuid::Uuid::new_v4().to_string();
+        sqlx::query!(
+            "INSERT INTO audit_history (id, task_id, asset_id, action, reviewer_id, notes, created_at) VALUES (?, ?, ?, ?, ?, NULL, ?)",
+            audit_id,
+            None::<String>,
+            asset_id,
+            "approve",
+            reviewer_id,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(())
+    }
+
+    pub async fn reject_asset(&self, asset_id: String, reviewer_id: String, notes: String) -> Result<(), sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        // 更新资产审核状态
+        sqlx::query!(
+            "UPDATE asset SET review_status = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+            "rejected",
+            now,
+            reviewer_id,
+            asset_id
+        ).execute(&self.pool).await?;
+        
+        // 记录审核历史
+        let audit_id = uuid::Uuid::new_v4().to_string();
+        sqlx::query!(
+            "INSERT INTO audit_history (id, task_id, asset_id, action, reviewer_id, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            audit_id,
+            None::<String>,
+            asset_id,
+            "reject",
+            reviewer_id,
+            notes,
+            now
+        ).execute(&self.pool).await?;
+        
+        Ok(())
+    }
+
+    pub async fn export_task(&self, task_id: String) -> Result<(), sqlx::Error> {
+        let now = chrono::Utc::now().to_rfc3339();
+        
+        // 更新任务为已导出状态
+        sqlx::query!(
+            "UPDATE generation_task SET review_status = ?, reviewed_at = ? WHERE id = ?",
+            "exported",
+            now,
+            task_id
+        ).execute(&self.pool).await?;
+        
+        Ok(())
+    }
+
+    pub async fn get_audit_history_by_task(&self, task_id: String) -> Result<Vec<AuditHistory>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            AuditHistory,
+            "SELECT id, task_id, asset_id, action, reviewer_id, notes, created_at FROM audit_history WHERE task_id = ? ORDER BY created_at DESC",
+            task_id
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    pub async fn get_audit_history_by_asset(&self, asset_id: String) -> Result<Vec<AuditHistory>, sqlx::Error> {
+        let result = sqlx::query_as!(
+            AuditHistory,
+            "SELECT id, task_id, asset_id, action, reviewer_id, notes, created_at FROM audit_history WHERE asset_id = ? ORDER BY created_at DESC",
+            asset_id
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(result)
+    }
+
+    // Analytics 相关方法
+    pub async fn create_feedback_record(
+        &self,
+        id: String,
+        asset_id: String,
+        user_id: String,
+        action_type: String,
+        value: Option<f64>,
+        metadata: Option<serde_json::Value>,
+        created_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query!(
+            r#"INSERT INTO feedback_records (id, asset_id, user_id, action_type, value, metadata, created_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
+            id,
+            asset_id,
+            user_id,
+            action_type,
+            value,
+            metadata.map(|m| m.to_string()),
+            created_at
+        ).execute(&self.pool).await?;
+        
+        Ok(())
+    }
+
+    pub async fn count_feedback_by_type(
+        &self,
+        action_type: String,
+        since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<i64, sqlx::Error> {
+        let result = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) FROM feedback_records WHERE action_type = $1 AND created_at >= $2"#,
+            action_type,
+            since
+        ).fetch_one(&self.pool).await?;
+        
+        Ok(result.unwrap_or(0))
+    }
+
+    pub async fn count_feedback_in_range(
+        &self,
+        action_type: String,
+        start: chrono::DateTime<chrono::Utc>,
+        end: chrono::DateTime<chrono::Utc>,
+    ) -> Result<i64, sqlx::Error> {
+        let result = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) FROM feedback_records WHERE action_type = $1 AND created_at >= $2 AND created_at < $3"#,
+            action_type,
+            start,
+            end
+        ).fetch_one(&self.pool).await?;
+        
+        Ok(result.unwrap_or(0))
+    }
+
+    pub async fn count_feedback_for_asset(
+        &self,
+        asset_id: String,
+        action_type: String,
+        since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<i64, sqlx::Error> {
+        let result = sqlx::query_scalar!(
+            r#"SELECT COUNT(*) FROM feedback_records WHERE asset_id = $1 AND action_type = $2 AND created_at >= $3"#,
+            asset_id,
+            action_type,
+            since
+        ).fetch_one(&self.pool).await?;
+        
+        Ok(result.unwrap_or(0))
+    }
+
+    pub async fn get_top_assets_by_performance(
+        &self,
+        since: chrono::DateTime<chrono::Utc>,
+        limit: i64,
+    ) -> Result<Vec<(String, String, String, i64, i64, i64)>, sqlx::Error> {
+        let results = sqlx::query_as!(
+            Record,
+            r#"SELECT 
+                a.id as asset_id,
+                a.asset_type,
+                p.name as product_name,
+                COUNT(CASE WHEN f.action_type = 'view' THEN 1 END)::bigint as views,
+                COUNT(CASE WHEN f.action_type = 'click' THEN 1 END)::bigint as clicks,
+                COUNT(CASE WHEN f.action_type = 'conversion' THEN 1 END)::bigint as conversions
+            FROM assets a
+            JOIN products p ON a.product_id = p.id
+            LEFT JOIN feedback_records f ON a.id = f.asset_id AND f.created_at >= $1
+            GROUP BY a.id, a.asset_type, p.name
+            ORDER BY score DESC
+            LIMIT $2"#,
+            since,
+            limit
+        ).fetch_all(&self.pool).await?;
+        
+        Ok(results.into_iter().map(|r| {
+            (r.asset_id, r.asset_type, r.product_name, r.views, r.clicks, r.conversions)
+        }).collect())
+    }
+}
+
+#[derive(Debug)]
+struct Record {
+    asset_id: String,
+    asset_type: String,
+    product_name: String,
+    views: i64,
+    clicks: i64,
+    conversions: i64,
+}
