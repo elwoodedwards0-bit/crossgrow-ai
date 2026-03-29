@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useAuth } from '@/contexts/Auth';
 
 interface Product {
   id: string;
@@ -33,6 +34,7 @@ interface CreativeStrategy {
 export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { token } = useAuth();
   const [product, setProduct] = useState<Product | null>(null);
   const [strategies, setStrategies] = useState<CreativeStrategy[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,15 @@ export default function ProductDetailPage() {
 
   const fetchProductDetails = async (productId: string) => {
     try {
-      const response = await fetch(`/api/products/${productId}`);
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      
+      const response = await fetch(`/api/products/${productId}`, { headers });
       if (response.ok) {
         const data = await response.json();
         setProduct(data);
@@ -61,7 +71,15 @@ export default function ProductDetailPage() {
 
   const fetchStrategies = async (productId: string) => {
     try {
-      const response = await fetch(`/api/products/${productId}/strategies`);
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      
+      const response = await fetch(`/api/products/${productId}/strategies`, { headers });
       if (response.ok) {
         const data = await response.json();
         setStrategies(data);

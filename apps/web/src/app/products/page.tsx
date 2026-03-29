@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import { 
   Plus, 
   Search, 
@@ -32,6 +33,7 @@ export default function ProductsPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
+  const { token } = useAuth();
 
   useEffect(() => {
     fetchProducts();
@@ -39,7 +41,16 @@ export default function ProductsPage() {
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch('/api/products');
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+      
+      // 添加认证 token
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      
+      const response = await fetch('/api/products', { headers });
       if (!response.ok) {
         console.error('API error:', response.status, response.statusText);
         return;

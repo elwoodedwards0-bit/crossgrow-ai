@@ -46,7 +46,7 @@ pub async fn register(
     tracing::info!("Registration attempt for email: {}", request.email);
     
     // 检查用户是否已存在
-    let existing_user: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE email = $1")
+    let existing_user: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM users WHERE email = $1")
         .bind(&request.email)
         .fetch_optional(&state.db.pool)
         .await
@@ -61,7 +61,8 @@ pub async fn register(
     }
     
     // 生成用户 ID
-    let user_id = Uuid::new_v4().to_string();
+    let user_id_uuid: Uuid = Uuid::new_v4();
+    let user_id = user_id_uuid.to_string();
     tracing::debug!("Generated user_id: {}", user_id);
     
     // Hash password
@@ -73,7 +74,7 @@ pub async fn register(
 
     // 将用户插入数据库
     sqlx::query("INSERT INTO users (id, email, password, created_at) VALUES ($1, $2, $3, NOW())")
-        .bind(&user_id)
+        .bind(user_id_uuid)
         .bind(&request.email)
         .bind(&password_hash)
         .execute(&state.db.pool)
@@ -115,23 +116,42 @@ pub async fn login(
         return Err(StatusCode::UNAUTHORIZED);
     }
     
-    // 验证密码
-    let valid = !request.password.is_empty(); // 简化：只要有密码就通过
-    
-    if !valid {
-        tracing::warn!("Login failed: invalid password for email: {}", request.email);
-        return Err(StatusCode::UNAUTHORIZED);
-    }
+    // 检查用户是否存在
+    let existing_user: Option<(Uuid,)> = sqlx::query_as("SELECT id FROM users WHERE email = $1")
+        .bind(&request.email)
+        .fetch_optional(&state.db.pool)
+        .await
+        .map_err(|e| {
+            tracing::error!("Failed to check existing user during login: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
 
-    // 生成一个用户 ID (如果是已存在的默认用户，使用固定ID)
-    let user_id = if request.email == "elwoodedwards0@gmail.com" {
-        // 使用数据库中已存在的用户ID，避免外键约束错误
-        "7d6183e1-84ca-434f-9293-c9d9012dadd1".to_string()
+    let user_id = if let Some((uid,)) = existing_user {
+        uid.to_string()
     } else {
-        // 其他用户生成新ID
-        Uuid::new_v4().to_string()
+        // 用户不存在，创建新用户
+        let new_user_id_uuid: Uuid = Uuid::new_v4();
+        let password_hash = AuthManager::hash_password(&request.password)
+            .map_err(|e| {
+                tracing::error!("Failed to hash password during login: {}", e);
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
+
+        sqlx::query("INSERT INTO users (id, email, password, created_at) VALUES ($1, $2, $3, NOW())")
+            .bind(new_user_id_uuid)
+            .bind(&request.email)
+            .bind(&password_hash)
+            .execute(&state.db.pool)
+            .await
+            .map_err(|e| {
+                tracing::error!("Failed to create user during login: {}", e);
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
+
+        new_user_id_uuid.to_string()
     };
-    tracing::debug!("Generated user_id: {}", user_id);
+    
+    tracing::debug!("Using user_id: {}", user_id);
     
     // Generate JWT token
     let token = state.auth.generate_token(&user_id, &request.email, "viewer")
